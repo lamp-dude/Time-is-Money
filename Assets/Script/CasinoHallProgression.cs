@@ -9,10 +9,6 @@ using UnityEngine.Rendering.Universal;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
-/// <summary>
-/// Drives the CasinoHall's one-way story. It binds to the existing _LOD0 props
-/// and NPCs at runtime, keeping the scene layout and prefab assets untouched.
-/// </summary>
 public sealed class CasinoHallProgression : MonoBehaviour
 {
     public static CasinoHallProgression Current { get; private set; }

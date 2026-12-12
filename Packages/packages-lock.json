@@ -7,6 +7,13 @@
       "dependencies": {},
       "hash": "5ac210a9a287428cb876ce9ea4ef14fe31e115b7"
     },
+    "com.limworks.urpssrpackage": {
+      "version": "https://github.com/JoshuaLim007/Unity-ScreenSpaceReflections-URP.git",
+      "depth": 0,
+      "source": "git",
+      "dependencies": {},
+      "hash": "e86e0bee6722747d9c557ab5410ef4dc70f75c3e"
+    },
     "com.unity.ai.navigation": {
       "version": "2.0.12",
       "depth": 0,
