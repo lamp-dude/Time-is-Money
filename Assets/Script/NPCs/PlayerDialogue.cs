@@ -21,7 +21,8 @@ public class PlayerDialogue : MonoBehaviour
     void LateUpdate()
     {
         if (Keyboard.current == null) return;
-        if (CasinoHallProgression.Current != null && CasinoHallProgression.Current.IsPuzzleOpen)
+        if ((CasinoHallProgression.Current != null && CasinoHallProgression.Current.IsPuzzleOpen) ||
+            (PokerRoomProgression.Current != null && PokerRoomProgression.Current.IsPuzzleOpen))
         {
             interactionPrompt.SetActive(false);
             return;

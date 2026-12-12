@@ -60,7 +60,8 @@ public class PlayerInteract: MonoBehaviour
         {
             // Dialogue owns the shared prompt while looking at an NPC.
             NPCDialogue npc = hit.collider.GetComponentInParent<NPCDialogue>();
-            if (hit.distance <= interactDistance && dialogue != null && npc != null)
+            if (hit.distance <= interactDistance && dialogue != null && npc != null &&
+                (PokerRoomProgression.Current == null || PokerRoomProgression.Current.CanTalk(npc.gameObject)))
             {
                 npcTarget = npc;
                 break;
@@ -72,7 +73,11 @@ public class PlayerInteract: MonoBehaviour
                 // CasinoHallProgression owns the puzzle props and their linear gates.
                 break;
             }
-            if (hit.distance <= interactDistance && hit.collider.CompareTag("Interactable") && CasinoHallProgression.Current == null)
+            if (hit.distance <= casinoInteractionDistance && PokerRoomProgression.Current != null &&
+                PokerRoomProgression.Current.TryGetWorldInteraction(hit.collider.transform, out currentInteractable))
+                break;
+            if (hit.distance <= interactDistance && hit.collider.CompareTag("Interactable") &&
+                CasinoHallProgression.Current == null && PokerRoomProgression.Current == null)
             {
                 currentInteractable = hit.collider.gameObject;
                 break;
@@ -86,6 +91,9 @@ public class PlayerInteract: MonoBehaviour
     {
         if (CasinoHallProgression.Current != null &&
             CasinoHallProgression.Current.TryBeginWorldInteraction(currentInteractable))
+            return;
+        if (PokerRoomProgression.Current != null &&
+            PokerRoomProgression.Current.TryBeginWorldInteraction(currentInteractable))
             return;
 
         if (GearUI == null) return;

@@ -37,6 +37,7 @@ public sealed class CasinoHallProgression : MonoBehaviour
 
     private readonly Dictionary<WorldTarget, Transform> worldTargets = new();
     private readonly Dictionary<GameObject, string> npcRoles = new();
+    private Transform pokerRoomBarrier;
     private Step step = Step.SecurityIntroduction;
     private GameObject activePuzzle;
     private PuzzleManager activePuzzleManager;
@@ -50,6 +51,7 @@ public sealed class CasinoHallProgression : MonoBehaviour
     private bool johnIntroduced;
     private bool slotSolved;
     public bool IsPuzzleOpen => activePuzzle != null || storyOpen;
+    public bool PokerRoomUnlocked => step == Step.Complete;
     private bool finishingPuzzle;
     private Camera mechanismCamera;
     private RenderTexture mechanismTexture;
@@ -96,6 +98,8 @@ public sealed class CasinoHallProgression : MonoBehaviour
 
     private void BindCasinoHall()
     {
+        Transform pokerRoom = FindNamedTransform("Poker room");
+        pokerRoomBarrier = pokerRoom != null ? pokerRoom.Find("Walls/wallYellow_LOD0") : null;
         RegisterTarget(WorldTarget.CashRegister, "cashregister_LOD0");
         RegisterTarget(WorldTarget.Safety, "safety_LOD0");
         RegisterTarget(WorldTarget.DrinkDispenser, "drinkdispensermachine_LOD0");
@@ -351,9 +355,14 @@ public sealed class CasinoHallProgression : MonoBehaviour
     {
         GameObject puzzlePrefab = index >= 0 && index < puzzlePrefabs.Length
             ? puzzlePrefabs[index]
-            : puzzlePrefabs.Length > 0 ? puzzlePrefabs[puzzlePrefabs.Length - 1] : null;
+            : null;
 
-        if (activePuzzle != null || puzzlePrefab == null) return;
+        if (activePuzzle != null) return;
+        if (puzzlePrefab == null)
+        {
+            Debug.LogError($"Casino puzzle {index + 1} is not assigned.", this);
+            return;
+        }
 
         activePuzzle = Instantiate(puzzlePrefab);
         activePuzzle.name = $"Active Puzzle {index + 1}";
@@ -459,7 +468,8 @@ public sealed class CasinoHallProgression : MonoBehaviour
                 break;
             case Step.PokerChallenge:
                 step = Step.Complete;
-                SetObjective("Poker room unlocked.");
+                if (pokerRoomBarrier != null) pokerRoomBarrier.gameObject.SetActive(false);
+                SetObjective("Enter the poker room and talk to the guest at the poker table.");
                 break;
         }
     }
@@ -623,5 +633,10 @@ public sealed class CasinoHallProgression : MonoBehaviour
     private void SetObjective(string message)
     {
         textbox.text = "Task \n*" + message;
+    }
+
+    public void SetPokerRoomObjective(string message)
+    {
+        if (PokerRoomUnlocked) SetObjective(message);
     }
 }

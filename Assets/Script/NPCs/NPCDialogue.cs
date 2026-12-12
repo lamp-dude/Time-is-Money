@@ -64,6 +64,7 @@ public class NPCDialogue : MonoBehaviour
     public void StartDialogue()
     {
         CasinoHallProgression.Current?.PrepareNpcDialogue(gameObject, this);
+        PokerRoomProgression.Current?.PrepareNpcDialogue(gameObject, this);
 
         if (dialogueLines == null || dialogueLines.Length == 0)
         {
@@ -85,6 +86,7 @@ public class NPCDialogue : MonoBehaviour
             dialogueBox.SetActive(false);
             FindFirstObjectByType<PlayerDialogue>().EndDialogue();
             CasinoHallProgression.Current?.DialogueFinished(gameObject);
+            PokerRoomProgression.Current?.DialogueFinished(gameObject);
             return;
         }
 
