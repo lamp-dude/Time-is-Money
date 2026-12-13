@@ -99,7 +99,7 @@ public sealed class CasinoHallProgression : MonoBehaviour
     private void BindCasinoHall()
     {
         Transform pokerRoom = FindNamedTransform("Poker room");
-        pokerRoomBarrier = pokerRoom != null ? pokerRoom.Find("Walls/wallYellow_LOD0") : null;
+        pokerRoomBarrier = pokerRoom != null ? pokerRoom.Find("VelvetPost_PokerRoom") : null;
         RegisterTarget(WorldTarget.CashRegister, "cashregister_LOD0");
         RegisterTarget(WorldTarget.Safety, "safety_LOD0");
         RegisterTarget(WorldTarget.DrinkDispenser, "drinkdispensermachine_LOD0");
@@ -110,6 +110,7 @@ public sealed class CasinoHallProgression : MonoBehaviour
         RegisterNpc("bartender", "bartender_LOD0");
         RegisterNpc("dealer", "pokerdealer_LOD0");
         RegisterNpc("john", "john_LOD0");
+        RegisterNpc("clerk", "clerk_LOD0");
     }
 
     private void RegisterTarget(WorldTarget target, params string[] names)
@@ -230,6 +231,7 @@ public sealed class CasinoHallProgression : MonoBehaviour
             "bartender" => BartenderLines(),
             "dealer" => DealerLines(),
             "john" => JohnLines(),
+            "clerk" => new[] { "Help...", "Call the police..." },
             _ => dialogue.dialogueLines
         };
     }
@@ -249,7 +251,7 @@ public sealed class CasinoHallProgression : MonoBehaviour
             else if (step == Step.SecurityToken)
             {
                 step = Step.SecurityBox;
-                SetObjective("Interact with the safety.");
+                SetObjective("Interact with the safe.");
             }
             else if (step == Step.SecurityFarewell)
             {
@@ -290,7 +292,8 @@ public sealed class CasinoHallProgression : MonoBehaviour
             "Finally! Took you long enough.",
             "We got a little situation here.",
             "I need a special token from the clerk, but she locked it inside her cash register.",
-            "Can you help me figure out this mechanism?",
+            "No! Why would I shoot her!",
+            "Can you help me figure out that mechanism?",
             "Shhhhh... we never had this conversation."
         },
         Step.SecurityToken => new[]
@@ -309,21 +312,25 @@ public sealed class CasinoHallProgression : MonoBehaviour
 
     private string[] BartenderLines() => bartenderRewardPending ? new[]
     {
-        "Would you look at that! Here, take some tokens and white monsters. On the house.",
-        "You wanna get into the poker room? You'll have to impress the poker dealer first."
+        "Would you look at that! ",
+        "Here, take some tokens and white monsters. On the house.",
+        "You wanna get into the poker room?",
+        "You'll have to impress the poker dealer first."
     } : bartenderRewardSeen ? new[] { "You'll have to impress the poker dealer first." } : step == Step.BarPuzzle ? new[] { "Mind taking a look at the drink dispenser?" } : new[]
     {
         "Wow! A new face! Fancy a Monster Energy cocktail?",
         "No? Your loss.",
-        "Did you know that the security guy is actually a thief? He stole my limited-edition Roblex!",
-        "Anyway, this energy drink dispenser has been jammed all week. Mind taking a look?"
+        "Did you know that the security guy is actually a thief?",
+        "He stole my limited-edition Roblex!",
+        "Anyway, this energy drink dispenser has been jammed all week. ",
+        "Mind taking a look?"
     };
 
     private string[] DealerLines() => step == Step.Complete
         ? new[] { "WHAT?! That was FAST!", "Alright, alright. You've earned your place. Go on in." }
         : step == Step.PokerChallenge ? new[] { "Unlucky! Wanna try again?" }
         : step < Step.PokerDeck
-        ? new[] { "Unfortunately, I don't have any cards.", "You know that security guy who just left? Absolute thief. Stole my entire deck!" }
+        ? new[] { "Interested in entering our exclusive poker room?", "Unfortunately, I don't have any cards.", "You know that security guy who just left?", "Absolute thief. Stole my entire deck!" }
         : new[] { "Oh! You found them! At the Entrance? I knew it!", "Well, I don't let just anyone into the poker room. How about a little competition?" };
 
     private string[] JohnLines() => slotSolved ? new[]
@@ -334,7 +341,7 @@ public sealed class CasinoHallProgression : MonoBehaviour
     {
         "Bro. I lost my fifty-fifty again.", "You got any tokens? Or a White Monster?",
         "That's all you've got? Bruh.",
-        "Whatever. Can you just help me get the tokens in the slot machines? You just need to unlock that thingy."
+        "Whatever. Can you just help me get the tokens in the slot machines?"
     };
 
     private static bool IsSlotMachine(Transform candidate)

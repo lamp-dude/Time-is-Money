@@ -827,7 +827,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: d668b8671d8ec47b793542d00bc3116c, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::GearTimer
-  timeLimit: 60
+  timeLimit: 120
   timerText: {fileID: 7217853411622075612}
 --- !u!1 &3584840275650363739
 GameObject:
