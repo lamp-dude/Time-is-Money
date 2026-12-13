@@ -38,7 +38,7 @@ public class NPCDialogue : MonoBehaviour
         var root = new GameObject("Dialogue Bubble", typeof(RectTransform), typeof(Canvas));
         dialogueCanvas = root.transform;
         dialogueCanvas.SetParent(transform, false);
-        dialogueCanvas.localPosition = Vector3.up * 1.6f;
+        dialogueCanvas.localPosition = Vector3.up * 4.5f;
         dialogueCanvas.localScale = Vector3.one * 0.008f;
         root.GetComponent<Canvas>().renderMode = RenderMode.WorldSpace;
         var background = root.AddComponent<UnityEngine.UI.Image>();

@@ -20,6 +20,7 @@ public sealed class PokerRoomProgression : MonoBehaviour
     private Transform guest;
     private Transform otherGuest;
     private Transform lastGuest;
+    private Transform cleverGuy;
     private Transform table;
     private Transform cabinet;
     private Transform dealer;
@@ -50,12 +51,14 @@ public sealed class PokerRoomProgression : MonoBehaviour
     private void Start()
     {
         if (SceneManager.GetActiveScene().name != "CasinoHall") { enabled = false; return; }
-        guest = Find("richguy_LOD0 (1)", "richguy_LOD0");
+        guest = Find("richguy_LOD0 (1)");
         otherGuest = Find("richguy_LOD0");
         table = Find("pokertable_LOD0 (8)");
         cabinet = Find("displaycabinet_LOD0");
         dealer = Find("headpokerdealer_LOD0");
         clock = Find("clock_LOD0");
+        cleverGuy = Find("cleverguy_LOD0", "cleverguy");
+        RegisterNpc(cleverGuy);
         RegisterNpc(guest);
         if (otherGuest != guest) RegisterNpc(otherGuest);
         RegisterNpc(dealer);
@@ -133,6 +136,18 @@ public sealed class PokerRoomProgression : MonoBehaviour
     public void PrepareNpcDialogue(GameObject npc, NPCDialogue dialogue)
     {
         if (!HallUnlocked) return;
+        if (npc == cleverGuy?.gameObject)
+        {
+            dialogue.dialogueLines = new[]
+            {
+        "Did you know that flipping a coin ten times doesn't guarantee five heads?",
+        "Probability has no memory.",
+        "Why am I here?",
+        "To gamble, I suppose.",
+        "Humans are fascinating creatures."
+    };
+            return;
+        }
         if (IsGuest(npc))
         {
             lastGuest = npc.transform;

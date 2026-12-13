@@ -60,7 +60,7 @@ public class PuzzleManager : MonoBehaviour
         timer.TimerStop();
         LastScore = CaclculateScore();
         Submitted?.Invoke(this);
-        Debug.Log("Submitted, Score: " + LastScore);
+        TokenCount.Tom.AddTokens(LastScore);
     }
     private float CalculateTotalAccuracy()
     {
