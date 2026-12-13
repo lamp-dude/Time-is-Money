@@ -19,7 +19,7 @@ public class PlayerInteract: MonoBehaviour
     void Start()
     {
         dialogue = GetComponent<PlayerDialogue>();
-        interactionPrompt.SetActive(false);
+        if (interactionPrompt != null) interactionPrompt.SetActive(false);
     }
 
     void Update()
@@ -48,12 +48,24 @@ public class PlayerInteract: MonoBehaviour
         currentInteractable = null;
         npcTarget = null;
 
+        if (playerCamera == null)
+        {
+            if (interactionPrompt != null) interactionPrompt.SetActive(false);
+            return;
+        }
+
         Ray ray = new Ray(
             playerCamera.transform.position,
             playerCamera.transform.forward
         );
 
-        RaycastHit[] hits = Physics.RaycastAll(ray, Mathf.Max(interactDistance, casinoInteractionDistance));
+        // Puzzle and interaction volumes may be triggers.  Explicitly include them so
+        // gameplay does not depend on the project's global Queries Hit Triggers setting.
+        RaycastHit[] hits = Physics.RaycastAll(
+            ray,
+            Mathf.Max(interactDistance, casinoInteractionDistance),
+            Physics.DefaultRaycastLayers,
+            QueryTriggerInteraction.Collide);
         System.Array.Sort(hits, (left, right) => left.distance.CompareTo(right.distance));
 
         foreach (RaycastHit hit in hits)
@@ -84,7 +96,8 @@ public class PlayerInteract: MonoBehaviour
             }
         }
 
-        interactionPrompt.SetActive(currentInteractable != null || npcTarget != null);
+        if (interactionPrompt != null)
+            interactionPrompt.SetActive(currentInteractable != null || npcTarget != null);
     }
 
     void Interact()
@@ -100,11 +113,11 @@ public class PlayerInteract: MonoBehaviour
 
         isInteracting = true;
 
-        interactionPrompt.SetActive(false);
+        if (interactionPrompt != null) interactionPrompt.SetActive(false);
         GearUI.SetActive(true);
 
-        playerController.enabled = false;
-        crosshair.SetActive(false);
+        if (playerController != null) playerController.enabled = false;
+        if (crosshair != null) crosshair.SetActive(false);
 
         Cursor.lockState = CursorLockMode.None;
         Cursor.visible = true;

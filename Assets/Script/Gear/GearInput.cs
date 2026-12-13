@@ -20,12 +20,10 @@ public class GearInput : MonoBehaviour
         if (Keyboard.current.eKey.isPressed)
         {
             angularVelocity += acceleration * Time.deltaTime;
-            Debug.Log("CW");
         }
         else if (Keyboard.current.qKey.isPressed)
         {
             angularVelocity -= acceleration * Time.deltaTime;
-            Debug.Log("CCW");
         }
         else if (Math.Abs(angularVelocity) > 1)
         {

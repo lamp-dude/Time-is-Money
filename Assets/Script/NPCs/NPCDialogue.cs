@@ -4,6 +4,7 @@ using UnityEngine.UI;
 
 public class NPCDialogue : MonoBehaviour
 {
+    private static TMP_FontAsset pixelFont;
     public string[] dialogueLines;
 
     public GameObject dialogueBox;
@@ -16,10 +17,23 @@ public class NPCDialogue : MonoBehaviour
     private int currentLine;
     private Transform dialogueCanvas;
 
+    public static TMP_FontAsset PixelFont
+    {
+        get
+        {
+            if (pixelFont == null)
+            {
+                TextMeshProUGUI sceneText = FindFirstObjectByType<TextMeshProUGUI>(FindObjectsInactive.Include);
+                pixelFont = sceneText != null ? sceneText.font : TMP_Settings.defaultFontAsset;
+            }
+            return pixelFont;
+        }
+    }
+
     void Awake()
     {
         if (dialogueBox != null) dialogueBox.SetActive(false);
-        TMP_FontAsset font = dialogueText != null ? dialogueText.font : TMP_Settings.defaultFontAsset;
+        TMP_FontAsset font = PixelFont;
         if (dialogueText != null) dialogueText.gameObject.SetActive(false);
         var root = new GameObject("Dialogue Bubble", typeof(RectTransform), typeof(Canvas));
         dialogueCanvas = root.transform;

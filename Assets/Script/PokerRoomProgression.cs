@@ -2,7 +2,6 @@ using System;
 using System.Collections;
 using TMPro;
 using UnityEngine;
-using UnityEngine.InputSystem;
 using UnityEngine.Rendering;
 using UnityEngine.Rendering.Universal;
 using UnityEngine.SceneManagement;
@@ -14,8 +13,9 @@ public sealed class PokerRoomProgression : MonoBehaviour
 
     [SerializeField] private GameObject shufflerPuzzle;
     [SerializeField] private GameObject cabinetPuzzle;
+    [SerializeField] private GameObject clockPuzzle;
 
-    private enum Step { Guest, Shuffler, Cabinet, Dealer, Locker, Complete }
+    private enum Step { Guest, Shuffler, Cabinet, Dealer, Clock, Complete }
     private Step step;
     private Transform guest;
     private Transform otherGuest;
@@ -23,7 +23,7 @@ public sealed class PokerRoomProgression : MonoBehaviour
     private Transform table;
     private Transform cabinet;
     private Transform dealer;
-    private Transform locker;
+    private Transform clock;
     private GameObject puzzle;
     private PuzzleManager puzzleManager;
     private GameObject modal;
@@ -34,12 +34,9 @@ public sealed class PokerRoomProgression : MonoBehaviour
     private bool previousPostProcessing;
     private bool finishing;
     private bool guestResult;
-    private bool dealerResult;
     private bool failedShuffler;
     private bool medallion;
     private bool nameTag;
-    private string digits = "";
-    private TextMeshProUGUI lockText;
     private Coroutine playerLine;
     private bool unlockedObjectiveShown;
     public bool IsPuzzleOpen => modal != null || playerLine != null;
@@ -58,12 +55,12 @@ public sealed class PokerRoomProgression : MonoBehaviour
         table = Find("pokertable_LOD0 (8)");
         cabinet = Find("displaycabinet_LOD0");
         dealer = Find("headpokerdealer_LOD0");
+        clock = Find("clock_LOD0");
         RegisterNpc(guest);
         if (otherGuest != guest) RegisterNpc(otherGuest);
         RegisterNpc(dealer);
         AddTargetCollider(table);
         AddTargetCollider(cabinet);
-        CreateLocker();
     }
 
     private bool HallUnlocked => CasinoHallProgression.Current != null && CasinoHallProgression.Current.PokerRoomUnlocked;
@@ -104,18 +101,6 @@ public sealed class PokerRoomProgression : MonoBehaviour
         collider.size = Vector3.Scale(bounds.size, new Vector3(1.05f, 1.05f, 1.05f));
     }
 
-    private void CreateLocker()
-    {
-        if (dealer == null) return;
-        GameObject body = GameObject.CreatePrimitive(PrimitiveType.Cube);
-        body.name = "Dealer Podium Locker";
-        body.transform.position = dealer.position + new Vector3(0.85f, 0.48f, -0.25f);
-        body.transform.localScale = new Vector3(0.72f, 0.95f, 0.55f);
-        var renderer = body.GetComponent<Renderer>();
-        renderer.material.color = new Color(0.13f, 0.11f, 0.08f);
-        locker = body.transform;
-    }
-
     public bool TryGetWorldInteraction(Transform hit, out GameObject target)
     {
         target = null;
@@ -124,7 +109,7 @@ public sealed class PokerRoomProgression : MonoBehaviour
         {
             Step.Shuffler => table,
             Step.Cabinet => cabinet,
-            Step.Locker => locker,
+            Step.Clock => clock,
             _ => null
         };
         if (available == null || !(hit == available || hit.IsChildOf(available) || available.IsChildOf(hit))) return false;
@@ -141,7 +126,7 @@ public sealed class PokerRoomProgression : MonoBehaviour
             if (medallion) { StartCoroutine(OpenCabinet()); return true; }
             return false;
         }
-        if (step == Step.Locker && target == locker?.gameObject) { OpenLock(); return true; }
+        if (step == Step.Clock && target == clock?.gameObject) { StartCoroutine(OpenClock()); return true; }
         return false;
     }
 
@@ -157,9 +142,7 @@ public sealed class PokerRoomProgression : MonoBehaviour
                 : new[] { "The auto shuffler is still broken." };
         }
         else if (npc == dealer?.gameObject)
-            dialogue.dialogueLines = dealerResult ? new[] { "Are you wearing gloves too?", "Do try not to touch anything expensive." }
-                : step == Step.Dealer ? new[] { "Good evening. I'm afraid the boss is not accepting visitors.", "John! How can you forget your vest and shirt again!", "Come help set up today's exhibition! There is an extra set of uniforms in the locker under the dealer's podium." }
-                : step == Step.Locker ? new[] { "The extra uniforms are in the locker under my podium." }
+            dialogue.dialogueLines = step == Step.Dealer && nameTag ? new[] { "John! How can you forget your vest and shirt again!", "You're cleared for the boss's lounge.", "While you're there, could you look at that huge clock? It has been broken for weeks." }
                 : new[] { "Good evening. I'm afraid the boss is not accepting visitors." };
     }
 
@@ -174,8 +157,7 @@ public sealed class PokerRoomProgression : MonoBehaviour
         }
         else if (npc == dealer?.gameObject)
         {
-            if (dealerResult) { dealerResult = false; step = Step.Complete; SetObjective("Boss's lounge access granted."); }
-            else if (step == Step.Dealer && nameTag) { step = Step.Locker; SetObjective("Open the locker beside the head dealer."); }
+            if (step == Step.Dealer && nameTag) { step = Step.Clock; SetObjective("Inspect the huge mechanical clock in the boss's lounge."); }
         }
     }
 
@@ -206,6 +188,13 @@ public sealed class PokerRoomProgression : MonoBehaviour
         OpenGearPuzzle(cabinetPuzzle);
     }
 
+    private IEnumerator OpenClock()
+    {
+        yield return ShowPlayerLine("Finally. A clock in this casino.");
+        yield return ShowPlayerLine("And, naturally, it's broken. Time is money. Unfortunately, both are rather complicated.");
+        OpenGearPuzzle(clockPuzzle);
+    }
+
     private void PuzzleSubmitted(PuzzleManager manager)
     {
         if (manager != puzzleManager || finishing) return;
@@ -228,38 +217,22 @@ public sealed class PokerRoomProgression : MonoBehaviour
             if (success) { nameTag = true; step = Step.Dealer; SetObjective("Show the name tag to the head dealer."); yield return ShowPlayerLine("Of course. Even their decorations have puzzles."); }
             else SetObjective("Try the display cabinet again.");
         }
+        else if (completed == Step.Clock)
+        {
+            if (success)
+            {
+                step = Step.Complete;
+                SetObjective("The clock chimes. The casino's mechanism is finally running.");
+                yield return ShowPlayerLine("This man really needs to hire me as their technician.");
+                FindFirstObjectByType<Credit>()?.PlayCredits();
+            }
+            else SetObjective("Try aligning the clock gears again.");
+        }
     }
 
     private void StartNpc(Transform npc)
     {
         if (npc != null) FindFirstObjectByType<PlayerDialogue>()?.BeginDialogue(npc.GetComponent<NPCDialogue>());
-    }
-
-    private void OpenLock()
-    {
-        digits = "";
-        CreateModal();
-        GameObject panel = new GameObject("Combination Lock", typeof(RectTransform), typeof(Image));
-        panel.transform.SetParent(modal.transform, false);
-        RectTransform rect = panel.GetComponent<RectTransform>();
-        rect.anchorMin = rect.anchorMax = new Vector2(0.5f, 0.5f);
-        rect.sizeDelta = new Vector2(600f, 320f);
-        panel.GetComponent<Image>().color = new Color(0.08f, 0.08f, 0.09f, 0.98f);
-        lockText = new GameObject("Lock Text", typeof(RectTransform), typeof(TextMeshProUGUI)).GetComponent<TextMeshProUGUI>();
-        lockText.transform.SetParent(panel.transform, false);
-        lockText.rectTransform.anchorMin = Vector2.zero;
-        lockText.rectTransform.anchorMax = Vector2.one;
-        lockText.rectTransform.offsetMin = new Vector2(24f, 20f);
-        lockText.rectTransform.offsetMax = new Vector2(-24f, -20f);
-        lockText.fontSize = 34f;
-        lockText.alignment = TextAlignmentOptions.Center;
-        RefreshLockText();
-        FindFirstObjectByType<PlayerInteract>()?.SetInteractionMode(true);
-    }
-
-    private void RefreshLockText(string feedback = "")
-    {
-        if (lockText != null) lockText.text = "DEALER'S LOCKER\n" + digits.PadRight(3, '_') + "\nFour suits · Five cards · Two hole cards\nType three digits · Backspace to erase · Esc to close" + feedback;
     }
 
     private void Update()
@@ -269,22 +242,6 @@ public sealed class PokerRoomProgression : MonoBehaviour
             unlockedObjectiveShown = true;
             SetObjective("Enter the poker room and talk to the guest at the poker table.");
         }
-        if (modal == null || Keyboard.current == null || finishing) return;
-        if (Keyboard.current.escapeKey.wasPressedThisFrame) { CloseModal(); return; }
-        if (lockText == null) return;
-        if (Keyboard.current.backspaceKey.wasPressedThisFrame && digits.Length > 0) digits = digits.Substring(0, digits.Length - 1);
-        foreach (Key key in new[] { Key.Digit0, Key.Digit1, Key.Digit2, Key.Digit3, Key.Digit4, Key.Digit5, Key.Digit6, Key.Digit7, Key.Digit8, Key.Digit9, Key.Numpad0, Key.Numpad1, Key.Numpad2, Key.Numpad3, Key.Numpad4, Key.Numpad5, Key.Numpad6, Key.Numpad7, Key.Numpad8, Key.Numpad9 })
-            if (Keyboard.current[key].wasPressedThisFrame && digits.Length < 3)
-            {
-                string keyName = key.ToString();
-                digits += keyName[keyName.Length - 1];
-            }
-        if (digits.Length == 3)
-        {
-            if (digits == "452") { finishing = true; CloseModal(); dealerResult = true; SetObjective("Talk to the head dealer."); StartNpc(dealer); }
-            else { digits = ""; RefreshLockText("\nWrong combination. Try again."); }
-        }
-        else RefreshLockText();
     }
 
     private IEnumerator ShowPlayerLine(string line)
@@ -300,12 +257,25 @@ public sealed class PokerRoomProgression : MonoBehaviour
         Canvas canvas = root.GetComponent<Canvas>();
         canvas.renderMode = RenderMode.ScreenSpaceOverlay;
         canvas.sortingOrder = 1100;
+        CanvasScaler scaler = root.GetComponent<CanvasScaler>();
+        scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+        scaler.referenceResolution = new Vector2(1920, 1080);
+        scaler.matchWidthOrHeight = 0.5f;
+        var panel = new GameObject("Panel", typeof(RectTransform), typeof(Image));
+        panel.transform.SetParent(root.transform, false);
+        RectTransform panelRect = panel.GetComponent<RectTransform>();
+        panelRect.anchorMin = new Vector2(.12f, .08f);
+        panelRect.anchorMax = new Vector2(.88f, .30f);
+        panelRect.offsetMin = panelRect.offsetMax = Vector2.zero;
+        panel.GetComponent<Image>().color = new Color(.03f, .02f, .04f, .96f);
         var label = new GameObject("Text", typeof(RectTransform), typeof(TextMeshProUGUI)).GetComponent<TextMeshProUGUI>();
-        label.transform.SetParent(root.transform, false);
-        label.rectTransform.anchorMin = new Vector2(.15f, .08f);
-        label.rectTransform.anchorMax = new Vector2(.85f, .22f);
-        label.rectTransform.offsetMin = label.rectTransform.offsetMax = Vector2.zero;
-        label.fontSize = 32;
+        label.transform.SetParent(panel.transform, false);
+        label.rectTransform.anchorMin = Vector2.zero;
+        label.rectTransform.anchorMax = Vector2.one;
+        label.rectTransform.offsetMin = new Vector2(28, 16);
+        label.rectTransform.offsetMax = new Vector2(-28, -16);
+        label.font = NPCDialogue.PixelFont;
+        label.fontSize = 30;
         label.alignment = TextAlignmentOptions.Center;
         label.text = line;
         FindFirstObjectByType<PlayerInteract>()?.SetInteractionMode(true);
@@ -382,7 +352,7 @@ public sealed class PokerRoomProgression : MonoBehaviour
         if (mechanismTexture != null) { mechanismTexture.Release(); Destroy(mechanismTexture); }
         mechanismTexture = null;
         if (modal != null) Destroy(modal);
-        modal = null; lockText = null; digits = ""; finishing = false;
+        modal = null; finishing = false;
         if (blurVolume != null) { if (blurVolume.profile != null) Destroy(blurVolume.profile); Destroy(blurVolume.gameObject); }
         blurVolume = null;
         if (cameraData != null) cameraData.renderPostProcessing = previousPostProcessing;

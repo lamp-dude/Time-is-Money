@@ -117,25 +117,30 @@ public sealed class CasinoHallProgression : MonoBehaviour
         Transform found = FindNamedTransform(names);
         if (found == null) return;
         worldTargets[target] = found;
-        if (target == WorldTarget.Roulette && found.GetComponent<Collider>() == null)
-        {
-            Renderer tabletop = null;
-            foreach (Renderer renderer in found.GetComponentsInChildren<Renderer>())
-                if (renderer.name.Equals("roulettetable", StringComparison.OrdinalIgnoreCase)) { tabletop = renderer; break; }
-            if (tabletop != null)
-            {
-                Bounds world = tabletop.bounds;
-                Bounds local = new Bounds(found.InverseTransformPoint(world.center), Vector3.zero);
-                Vector3 extents = world.extents;
-                for (int x = -1; x <= 1; x += 2)
-                    for (int y = -1; y <= 1; y += 2)
-                        for (int z = -1; z <= 1; z += 2)
-                            local.Encapsulate(found.InverseTransformPoint(world.center + Vector3.Scale(extents, new Vector3(x, y, z))));
-                BoxCollider collider = found.gameObject.AddComponent<BoxCollider>();
-                collider.center = local.center;
-                collider.size = local.size + new Vector3(0.1f, 0.15f, 0.1f);
-            }
-        }
+        if (target == WorldTarget.Roulette) EnsureRouletteCollider(found);
+    }
+
+    private static void EnsureRouletteCollider(Transform roulette)
+    {
+        if (roulette == null || roulette.GetComponent<BoxCollider>() != null) return;
+
+        Renderer[] renderers = roulette.GetComponentsInChildren<Renderer>();
+        if (renderers.Length == 0) return;
+
+        Bounds worldBounds = renderers[0].bounds;
+        foreach (Renderer renderer in renderers) worldBounds.Encapsulate(renderer.bounds);
+
+        Bounds localBounds = new Bounds(roulette.InverseTransformPoint(worldBounds.center), Vector3.zero);
+        Vector3 extents = worldBounds.extents;
+        for (int x = -1; x <= 1; x += 2)
+            for (int y = -1; y <= 1; y += 2)
+                for (int z = -1; z <= 1; z += 2)
+                    localBounds.Encapsulate(roulette.InverseTransformPoint(
+                        worldBounds.center + Vector3.Scale(extents, new Vector3(x, y, z))));
+
+        BoxCollider collider = roulette.gameObject.AddComponent<BoxCollider>();
+        collider.center = localBounds.center;
+        collider.size = localBounds.size + new Vector3(0.1f, 0.1f, 0.1f);
     }
 
     private void RegisterNpc(string role, string name)
@@ -506,6 +511,7 @@ public sealed class CasinoHallProgression : MonoBehaviour
         text.rectTransform.offsetMin = new Vector2(28, 16);
         text.rectTransform.offsetMax = new Vector2(-28, -16);
         text.fontSize = 30;
+        text.font = NPCDialogue.PixelFont;
         text.alignment = TextAlignmentOptions.Center;
         foreach (string line in lines)
         {

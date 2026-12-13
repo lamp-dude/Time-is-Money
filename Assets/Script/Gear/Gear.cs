@@ -57,9 +57,6 @@ public class Gear : MonoBehaviour
             cachedRatio = gearInput.cachedRatio;
         // -1 for rotation direction, 
         initialized = true;
-        Debug.Log("rootGear:" + rootGear.name);
-        Debug.Log("ratio" + cachedRatio);
-
     }
 }
 
